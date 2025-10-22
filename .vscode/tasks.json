@@ -1,0 +1,82 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "build-all",
+            "type": "shell",
+            "command": "make",
+            "args": [],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "options": {
+                "cwd": "${workspaceFolder}/build"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "detail": "Build all targets using CMake"
+        },
+        {
+            "label": "build-main",
+            "type": "shell",
+            "command": "make",
+            "args": [
+                "main"
+            ],
+            "group": "build",
+            "options": {
+                "cwd": "${workspaceFolder}/build"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "detail": "Build main application"
+        },
+        {
+            "label": "build-test",
+            "type": "shell",
+            "command": "make",
+            "args": [
+                "test_all"
+            ],
+            "group": "build",
+            "options": {
+                "cwd": "${workspaceFolder}/build"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "detail": "Build all test executables including test_all"
+        },
+        {
+            "label": "clean",
+            "type": "shell",
+            "command": "make",
+            "args": [
+                "clean"
+            ],
+            "group": "build",
+            "options": {
+                "cwd": "${workspaceFolder}/build"
+            },
+            "problemMatcher": [],
+            "detail": "Clean build directory"
+        },
+        {
+            "label": "run-all-tests",
+            "type": "shell",
+            "command": "make",
+            "args": [
+                "run_all_tests"
+            ],
+            "group": "test",
+            "options": {
+                "cwd": "${workspaceFolder}/build"
+            },
+            "problemMatcher": [],
+            "detail": "Run all tests"
+        },
+    ]
+}

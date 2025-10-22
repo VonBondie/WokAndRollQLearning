@@ -144,6 +144,64 @@ make run_qtable_tests
 make run_value_table_tests
 ```
 
+## 🐛 Debugging
+
+### VSCode Debug Configuration
+
+The project includes pre-configured VSCode debug settings for easy debugging:
+
+#### Available Debug Configurations
+
+1. **Debug Main Program (Interactive)**
+   - Runs the main program in interactive mode
+   - Allows step-by-step debugging through the Q-learning process
+
+2. **Debug Main Program (CLI Args)**
+   - Runs with pre-configured command line arguments
+   - Uses VTable file: `data/value_table_6dice.txt`
+   - Parameters: ε=0.2, α=0.05, γ=0.9, episodes=100
+
+3. **Debug Main Program (Recipe File)**
+   - Runs with recipe file initialization
+   - Parameters: ε=0.1, α=0.1, γ=0.0, episodes=1000
+
+#### How to Debug
+
+1. **Open VSCode** in the project directory
+2. **Set breakpoints** in the source code where you want to pause execution
+3. **Press F5** or go to Run → Start Debugging
+4. **Select** one of the debug configurations from the dropdown
+5. **Debug** using standard VSCode debugging controls:
+   - F10: Step Over
+   - F11: Step Into
+   - Shift+F11: Step Out
+   - F5: Continue
+   - Shift+F5: Stop
+
+#### Debug Features
+
+- **Variable inspection**: Hover over variables to see their values
+- **Call stack**: View the function call hierarchy
+- **Watch expressions**: Monitor specific variables or expressions
+- **Debug console**: Execute expressions in the current context
+
+### Command Line Debugging
+
+For command line debugging with GDB:
+
+```bash
+# Build with debug symbols
+cd build
+make main
+
+# Start GDB debugging
+gdb ./build/main
+
+# Set breakpoints and run
+(gdb) break main
+(gdb) run -e 0.2 -a 0.05 -g 0.9 -ep 100 -m 2 -v data/value_table_6dice.txt
+```
+
 ## 📈 Performance
 
 The implementation includes detailed performance monitoring:
