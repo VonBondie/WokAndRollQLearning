@@ -1,6 +1,6 @@
-#include <algorithm>
 #include <numeric>
 #include <stdexcept>
+#include <cmath>
 
 #include "Action.h"
 #include "ActionTable.h"
@@ -25,28 +25,15 @@ std::vector<unsigned> ActionTable::getActions(unsigned state_id) const {
 void ActionTable::initialize() {
   // 各ステートIDに対して実行可能なアクションを列挙
   for (unsigned state_id = 0; state_id < H(6, n); state_id++) {
-    std::vector<unsigned> valid_actions;
+    State s(n, state_id);
+    std::vector<unsigned> s_v = s.getVector();
 
-    try {
-      // 全アクションIDをチェックして、有効なものを列挙
-      for (unsigned action_id = 0; action_id < H(6, n); action_id++) {
-        try {
-          // ステートベクトルとアクションベクトルの組み合わせが有効かチェック
-          if (isValidStateActionPair(state_id, action_id)) {
-            valid_actions.push_back(action_id);
-          }
-        } catch (const std::invalid_argument &) {
-          // 無効なアクションIDはスキップ
-          continue;
-        }
+    // 全アクションIDをチェックして、有効なものを列挙
+    for (unsigned action_id = 0; action_id < C(n+6, 6); action_id++) {
+      if (isValidStateActionPair(state_id, action_id)) {
+        table[state_id].push_back(action_id);
       }
-    } catch (const std::invalid_argument &) {
-      // 無効なステートIDはスキップ
-      continue;
     }
-
-    // 有効なアクションをテーブルに保存
-    table[state_id] = valid_actions;
   }
 }
 

@@ -4,10 +4,10 @@
 #include <vector>
 
 // 各テストのヘッダーファイルをインクルード
-#include "test_Action.h"
-#include "test_IDVectorConverter.h"
-#include "test_QTable.h"
-#include "test_State.h"
+// #include "test_Action.h"
+// #include "test_IDVectorConverter.h"
+// #include "test_QTable.h"
+// #include "test_State.h"
 
 int main(int argc, char **argv) {
   std::cout << "=== WokAndRoll QLearning 一括テスト ===" << std::endl;

@@ -18,6 +18,23 @@ public:
   bool saveTable(const std::string &filename) const;
   bool loadTable(const std::string &filename);
 
+  // デバッグ・検証機能
+  struct QTableStatistics {
+    unsigned total_states;
+    unsigned total_actions;
+    unsigned learned_q_values;
+    unsigned max_q_values_per_state;
+    unsigned min_q_values_per_state;
+    double avg_q_values_per_state;
+    double max_q_value;
+    double min_q_value;
+    double avg_q_value;
+  };
+  
+  QTableStatistics getStatistics() const;
+  void validateConsistency() const;
+  void printDetailedStatistics() const;
+
 private:
   unsigned n;
   unsigned k_max;

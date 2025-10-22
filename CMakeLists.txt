@@ -42,135 +42,42 @@ set(MAIN_SOURCES
     src/QTable.cpp
 )
 
+set(TEST_SOURCES
+    test/test_all.cpp
+    test/test_Action.cpp
+    test/test_ActionTable.cpp
+    test/test_IDVectorConverter.cpp
+    test/test_QTable.cpp
+    test/test_RecipeLoader.cpp
+    test/test_State.cpp
+    test/test_ValueTable.cpp
+)
+
 # メインアプリケーション
-add_executable(main src/main.cpp ${MAIN_SOURCES})
+add_executable(WokAndRollQLearning src/main.cpp ${MAIN_SOURCES})
 
 # テスト用ライブラリ
 add_library(test_lib ${MAIN_SOURCES})
 
-# テスト実行ファイル（Google Test使用）
-add_executable(test_IDVectorConverter test/source/test_IDVectorConverter.cpp)
-target_link_libraries(test_IDVectorConverter test_lib GTest::gtest GTest::gtest_main)
-
-add_executable(test_State test/source/test_State.cpp)
-target_link_libraries(test_State test_lib GTest::gtest GTest::gtest_main)
-
-add_executable(test_Action test/source/test_Action.cpp)
-target_link_libraries(test_Action test_lib GTest::gtest GTest::gtest_main)
-
-add_executable(test_ActionTable test/source/test_ActionTable.cpp)
-target_link_libraries(test_ActionTable test_lib GTest::gtest GTest::gtest_main)
-
-add_executable(test_ValueTable test/source/test_ValueTable.cpp)
-target_link_libraries(test_ValueTable test_lib GTest::gtest GTest::gtest_main)
-
-add_executable(test_RecipeLoader test/source/test_RecipeLoader.cpp)
-target_link_libraries(test_RecipeLoader test_lib GTest::gtest GTest::gtest_main)
-
-add_executable(test_QTable test/source/test_QTable.cpp)
-target_link_libraries(test_QTable test_lib GTest::gtest GTest::gtest_main)
-
 # 一括テスト用実行ファイル
-add_executable(test_all test/source/test_all.cpp)
+add_executable(test_all ${TEST_SOURCES})
 target_link_libraries(test_all test_lib GTest::gtest GTest::gtest_main)
-
-# デバッグ用実行ファイル
-add_executable(analyze_algorithm test_debug/source/analyze_algorithm.cpp)
-target_link_libraries(analyze_algorithm test_lib)
 
 # ツール用実行ファイル
 add_executable(create_value_table_from_recipe tools/create_value_table_from_recipe.cpp)
 target_link_libraries(create_value_table_from_recipe test_lib)
 
+add_executable(debug_qtable tools/debug_qtable.cpp)
+target_link_libraries(debug_qtable test_lib)
+
+add_executable(analyze_action_table tools/analyze_action_table.cpp)
+target_link_libraries(analyze_action_table test_lib)
+
 # ビルドディレクトリを設定
-set_target_properties(main PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/build)
-set_target_properties(test_IDVectorConverter PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/test/build)
-set_target_properties(test_State PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/test/build)
-set_target_properties(test_Action PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/test/build)
-set_target_properties(test_ActionTable PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/test/build)
-set_target_properties(test_ValueTable PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/test/build)
-set_target_properties(test_RecipeLoader PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/test/build)
-set_target_properties(test_QTable PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/test/build)
-set_target_properties(test_all PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/test/build)
-set_target_properties(analyze_algorithm PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/test_debug/build)
-set_target_properties(create_value_table_from_recipe PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/build/tools)
+set_target_properties(WokAndRollQLearning PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+set_target_properties(test_all PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 
-# CTest の設定
-enable_testing()
-add_test(NAME IDVectorConverterTest COMMAND test_IDVectorConverter)
-add_test(NAME StateTest COMMAND test_State)
-add_test(NAME ActionTest COMMAND test_Action)
-add_test(NAME ActionTableTest COMMAND test_ActionTable)
-add_test(NAME ValueTableTest COMMAND test_ValueTable)
-add_test(NAME RecipeLoaderTest COMMAND test_RecipeLoader)
-add_test(NAME QTableTest COMMAND test_QTable)
+set_target_properties(create_value_table_from_recipe PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tools)
+# set_target_properties(debug_qtable PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/build/tools)
+# set_target_properties(analyze_action_table PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/build/tools)
 
-# カスタムターゲット
-add_custom_target(run_tests
-    COMMAND ${CMAKE_BINARY_DIR}/test/build/test_IDVectorConverter
-    DEPENDS test_IDVectorConverter
-    COMMENT "Running IDVectorConverter tests"
-)
-
-add_custom_target(run_state_tests
-    COMMAND ${CMAKE_BINARY_DIR}/test/build/test_State
-    DEPENDS test_State
-    COMMENT "Running State tests"
-)
-
-add_custom_target(run_action_tests
-    COMMAND ${CMAKE_BINARY_DIR}/test/build/test_Action
-    DEPENDS test_Action
-    COMMENT "Running Action tests"
-)
-
-add_custom_target(run_action_table_tests
-    COMMAND ${CMAKE_BINARY_DIR}/test/build/test_ActionTable
-    DEPENDS test_ActionTable
-    COMMENT "Running ActionTable tests"
-)
-
-add_custom_target(run_value_table_tests
-    COMMAND ${CMAKE_BINARY_DIR}/test/build/test_ValueTable
-    DEPENDS test_ValueTable
-    COMMENT "Running ValueTable tests"
-)
-
-add_custom_target(run_recipe_loader_tests
-    COMMAND ${CMAKE_BINARY_DIR}/test/build/test_RecipeLoader
-    DEPENDS test_RecipeLoader
-    COMMENT "Running RecipeLoader tests"
-)
-
-add_custom_target(run_qtable_tests
-    COMMAND ${CMAKE_BINARY_DIR}/test/build/test_QTable
-    DEPENDS test_QTable
-    COMMENT "Running QTable tests"
-)
-
-add_custom_target(run_all_tests
-    COMMAND ${CMAKE_BINARY_DIR}/test/build/test_IDVectorConverter
-    COMMAND ${CMAKE_BINARY_DIR}/test/build/test_State
-    COMMAND ${CMAKE_BINARY_DIR}/test/build/test_Action
-    COMMAND ${CMAKE_BINARY_DIR}/test/build/test_ActionTable
-    COMMAND ${CMAKE_BINARY_DIR}/test/build/test_ValueTable
-    COMMAND ${CMAKE_BINARY_DIR}/test/build/test_RecipeLoader
-    COMMAND ${CMAKE_BINARY_DIR}/test/build/test_QTable
-    DEPENDS test_IDVectorConverter test_State test_Action test_ActionTable test_ValueTable test_RecipeLoader test_QTable
-    COMMENT "Running all tests"
-)
-
-# ツール用ターゲット
-add_custom_target(create_vtable
-    COMMAND ${CMAKE_BINARY_DIR}/build/tools/create_value_table_from_recipe -h
-    DEPENDS create_value_table_from_recipe
-    COMMENT "Showing create_value_table_from_recipe help"
-)
-
-# クリーンターゲット
-add_custom_target(clean-all
-    COMMAND ${CMAKE_COMMAND} -E remove_directory ${CMAKE_BINARY_DIR}/build
-    COMMAND ${CMAKE_COMMAND} -E remove_directory ${CMAKE_BINARY_DIR}/test/build
-    COMMAND ${CMAKE_COMMAND} -E remove_directory ${CMAKE_BINARY_DIR}/test_debug/build
-    COMMENT "Cleaning all build directories"
-)

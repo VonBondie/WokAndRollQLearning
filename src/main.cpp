@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <fstream>
+
 #include <iomanip>
 #include <iostream>
 #include <limits>
@@ -47,7 +47,7 @@ public:
 
     // レシピファイルからValueTableを作成
     RecipeLoader loader;
-    if (loader.loadFromFile("../test_recipes_6dice.txt")) {
+    if (loader.loadFromFile("data/test_recipes_6dice.txt")) {
       value_table.createTable(loader.getRecipes());
       std::cout << "ValueTableをレシピファイルから作成しました" << std::endl;
     } else {
@@ -413,10 +413,10 @@ void printUsage(const char *program_name) {
   std::cout << "  -ep <数値>          学習エピソード数 (デフォルト: 10000)"
             << std::endl;
   std::cout << "  -r <ファイル>       レシピファイル (デフォルト: "
-               "../test_recipes_6dice.txt)"
+               "data/test_recipes_6dice.txt)"
             << std::endl;
   std::cout << "  -v <ファイル>       VTableファイル (デフォルト: "
-               "value_table_6dice.txt)"
+               "data/value_table_6dice.txt)"
             << std::endl;
   std::cout << "  -m <1-4>            初期化方法 (1:レシピ, 2:VTable, "
                "3:レシピ指定, 4:VTable指定)"
@@ -439,8 +439,8 @@ int main(int argc, char *argv[]) {
   double alpha = 0.1;            // 学習率
   double gamma = 0.0;            // 割引率
   unsigned num_episodes = 10000; // 学習エピソード数
-  std::string recipe_file = "../test_recipes_6dice.txt";
-  std::string vtable_file = "value_table_6dice.txt";
+  std::string recipe_file = "data/test_recipes_6dice.txt";
+  std::string vtable_file = "data/value_table_6dice.txt";
   int init_method =
       1; // 初期化方法 (1:レシピ, 2:VTable, 3:レシピ指定, 4:VTable指定)
 

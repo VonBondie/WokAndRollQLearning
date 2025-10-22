@@ -4,6 +4,9 @@
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
+#include <climits>
+#include <limits>
+#include <iomanip>
 
 QTable::QTable(unsigned _n, unsigned _k_max) {
   if (_n <= 0 || _k_max <= 0) {
@@ -167,4 +170,157 @@ bool QTable::loadTable(const std::string &filename) {
 
   file.close();
   return true;
+}
+
+QTable::QTableStatistics QTable::getStatistics() const {
+  QTableStatistics stats = {};
+  stats.total_states = H(6, n);
+  stats.total_actions = 0;
+  stats.learned_q_values = 0;
+  stats.max_q_values_per_state = 0;
+  stats.min_q_values_per_state = UINT_MAX;
+  stats.max_q_value = -std::numeric_limits<double>::infinity();
+  stats.min_q_value = std::numeric_limits<double>::infinity();
+  
+  double total_q_value = 0.0;
+  unsigned total_q_count = 0;
+  
+  for (unsigned k = 0; k <= k_max; ++k) {
+    for (unsigned s = 0; s < H(6, n); ++s) {
+      unsigned q_values_in_state = 0;
+      
+      for (const auto& q_pair : table[k][s]) {
+        stats.learned_q_values++;
+        q_values_in_state++;
+        
+        double q_val = q_pair.second;
+        total_q_value += q_val;
+        total_q_count++;
+        
+        stats.max_q_value = std::max(stats.max_q_value, q_val);
+        stats.min_q_value = std::min(stats.min_q_value, q_val);
+      }
+      
+      if (q_values_in_state > 0) {
+        stats.max_q_values_per_state = std::max(stats.max_q_values_per_state, q_values_in_state);
+        stats.min_q_values_per_state = std::min(stats.min_q_values_per_state, q_values_in_state);
+      }
+    }
+  }
+  
+  // 総行動数を計算（ActionTableが必要だが、ここでは概算）
+  // 実際の実装では、ActionTableを参照する必要がある
+  stats.total_actions = stats.learned_q_values; // 暫定的な値
+  
+  if (stats.learned_q_values > 0) {
+    stats.avg_q_values_per_state = static_cast<double>(stats.learned_q_values) / (stats.total_states * (k_max + 1));
+    stats.avg_q_value = total_q_value / total_q_count;
+  } else {
+    stats.avg_q_values_per_state = 0.0;
+    stats.avg_q_value = 0.0;
+  }
+  
+  if (stats.min_q_values_per_state == UINT_MAX) {
+    stats.min_q_values_per_state = 0;
+  }
+  
+  return stats;
+}
+
+void QTable::validateConsistency() const {
+  std::cout << "=== QTable整合性検証 ===" << std::endl;
+  
+  // 基本パラメータの検証
+  if (n == 0 || k_max == 0) {
+    std::cerr << "エラー: 無効なパラメータ (n=" << n << ", k_max=" << k_max << ")" << std::endl;
+    return;
+  }
+  
+  // テーブルサイズの検証
+  if (table.size() != k_max + 1) {
+    std::cerr << "エラー: テーブルサイズが不正 (期待: " << (k_max + 1) 
+              << ", 実際: " << table.size() << ")" << std::endl;
+    return;
+  }
+  
+  for (unsigned k = 0; k <= k_max; ++k) {
+    if (table[k].size() != H(6, n)) {
+      std::cerr << "エラー: k=" << k << " の状態テーブルサイズが不正 (期待: " 
+                << H(6, n) << ", 実際: " << table[k].size() << ")" << std::endl;
+      return;
+    }
+    
+    if (max_q_ksa[k].size() != H(6, n)) {
+      std::cerr << "エラー: k=" << k << " のmax_q_ksaサイズが不正 (期待: " 
+                << H(6, n) << ", 実際: " << max_q_ksa[k].size() << ")" << std::endl;
+      return;
+    }
+    
+    if (learning_times[k].size() != H(6, n)) {
+      std::cerr << "エラー: k=" << k << " のlearning_timesサイズが不正 (期待: " 
+                << H(6, n) << ", 実際: " << learning_times[k].size() << ")" << std::endl;
+      return;
+    }
+  }
+  
+  // max_q_ksaの整合性検証
+  for (unsigned k = 0; k <= k_max; ++k) {
+    for (unsigned s = 0; s < H(6, n); ++s) {
+      if (!table[k][s].empty()) {
+        auto max_q = max_q_ksa[k][s];
+        bool found_max = false;
+        
+        for (const auto& q_pair : table[k][s]) {
+          if (q_pair.first == max_q.first && std::abs(q_pair.second - max_q.second) < 1e-10) {
+            found_max = true;
+            break;
+          }
+        }
+        
+        if (!found_max) {
+          std::cerr << "警告: k=" << k << ", s=" << s 
+                    << " でmax_q_ksaと実際のQ値が一致しません" << std::endl;
+        }
+      }
+    }
+  }
+  
+  std::cout << "QTable整合性検証完了" << std::endl;
+}
+
+void QTable::printDetailedStatistics() const {
+  QTableStatistics stats = getStatistics();
+  
+  std::cout << "\n=== QTable詳細統計 ===" << std::endl;
+  std::cout << "基本パラメータ:" << std::endl;
+  std::cout << "  ダイス数 (n): " << n << std::endl;
+  std::cout << "  最大振り直し回数 (k_max): " << k_max << std::endl;
+  std::cout << "  状態数: " << stats.total_states << std::endl;
+  
+  std::cout << "\nQ値統計:" << std::endl;
+  std::cout << "  学習済みQ値数: " << stats.learned_q_values << std::endl;
+  std::cout << "  状態あたりの平均Q値数: " << std::fixed << std::setprecision(2) 
+            << stats.avg_q_values_per_state << std::endl;
+  std::cout << "  状態あたりの最大Q値数: " << stats.max_q_values_per_state << std::endl;
+  std::cout << "  状態あたりの最小Q値数: " << stats.min_q_values_per_state << std::endl;
+  
+  if (stats.learned_q_values > 0) {
+    std::cout << "\nQ値の値統計:" << std::endl;
+    std::cout << "  平均Q値: " << std::fixed << std::setprecision(4) 
+              << stats.avg_q_value << std::endl;
+    std::cout << "  最大Q値: " << std::fixed << std::setprecision(4) 
+              << stats.max_q_value << std::endl;
+    std::cout << "  最小Q値: " << std::fixed << std::setprecision(4) 
+              << stats.min_q_value << std::endl;
+  }
+  
+  // kレベル別統計
+  std::cout << "\nkレベル別統計:" << std::endl;
+  for (unsigned k = 0; k <= k_max; ++k) {
+    unsigned learned_in_k = 0;
+    for (unsigned s = 0; s < H(6, n); ++s) {
+      learned_in_k += table[k][s].size();
+    }
+    std::cout << "  k=" << k << ": " << learned_in_k << " Q値" << std::endl;
+  }
 }

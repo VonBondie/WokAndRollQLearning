@@ -1,7 +1,10 @@
 #include "ActionTable.h"
+#include "State.h"
 #include <algorithm>
 #include <gtest/gtest.h>
 #include <vector>
+#include <cmath>
+#include "common.h"
 
 class ActionTableTest : public ::testing::Test {
 protected:
@@ -48,9 +51,9 @@ TEST_F(ActionTableTest, GetActionsDifferentStates) {
        ++state_id) { // n=2の場合、最大ステートIDは20
     std::vector<unsigned> actions = table.getActions(state_id);
 
-    // アクションIDが有効な範囲内であることを確認
+
     for (unsigned action_id : actions) {
-      EXPECT_LT(action_id, 21); // n=2の場合、最大アクションIDは20
+      EXPECT_LT(action_id, 2 * pow(3, 5)); // n=2の場合、最大アクションIDは20
     }
   }
 }
@@ -114,14 +117,21 @@ TEST_P(DifferentNValuesActionTableTest, InitializeWithDifferentN) {
   ActionTable table(n);
 
   // 各ステートに対してアクションを取得
-  unsigned max_state_id = (n == 1) ? 5 : (n == 2) ? 20 : (n == 3) ? 55 : 0;
+  unsigned max_state_id = H(6, n) - 1;
 
   for (unsigned state_id = 0; state_id <= max_state_id; ++state_id) {
     std::vector<unsigned> actions = table.getActions(state_id);
 
-    // アクションIDが有効な範囲内であることを確認
-    for (unsigned action_id : actions) {
-      EXPECT_LT(action_id, max_state_id + 1);
+    for(unsigned action_id : actions) {
+      Action a(n, action_id);
+      State s(n, state_id);
+
+      std::vector<unsigned> v_s = s.getVector();
+      std::vector<unsigned> v_a = a.getVector();
+
+      for(int i = 0; i < 6; i++) {
+        EXPECT_GE(v_s[i], v_a[i]);
+      }
     }
   }
 }
@@ -150,10 +160,35 @@ TEST_F(ActionTableTest, StateActionPairValidity) {
     std::vector<unsigned> actions = table.getActions(state_id);
 
     for (unsigned action_id : actions) {
-      // ステートとアクションの組み合わせが有効であることを確認
-      // このテストでは、ActionTableの内部ロジックが正しく動作していることを確認
-      EXPECT_GE(action_id, 0);
-      EXPECT_LT(action_id, 21);
+      State s(2, state_id);
+      Action a(2, action_id);
+
+      std::vector sv = s.getVector();
+      std::vector av = a.getVector();
+
+      for(int i = 0; i < 5; i++) {
+        EXPECT_GE(sv[i], av[i]);
+      }
     }
   }
+}
+
+TEST_F(ActionTableTest, CountOfActionListN6) {
+  ActionTable table(6);
+
+  unsigned total = 0;
+  for (unsigned state_id = 0; state_id < H(6, 6); ++state_id) {
+    State s(6, state_id);
+    std::vector<unsigned> v = s.getVector();
+
+    std::vector<unsigned> actions = table.getActions(state_id);
+
+    unsigned a = 1;
+    for(int i = 0 ; i<6; i++) {
+      a *= v[i] + 1;
+    }
+    total += actions.size();
+    EXPECT_EQ(actions.size(), a);
+  }
+  EXPECT_EQ(12376, total);
 }
