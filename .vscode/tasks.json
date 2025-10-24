@@ -23,7 +23,7 @@
             "type": "shell",
             "command": "make",
             "args": [
-                "main"
+                "WokAndRollQLearning"
             ],
             "group": "build",
             "options": {
@@ -33,6 +33,22 @@
                 "$gcc"
             ],
             "detail": "Build main application"
+        },
+        {
+            "label": "build-highest-expected-value-greedy",
+            "type": "shell",
+            "command": "make",
+            "args": [
+                "highest_expected_value_greedy"
+            ],
+            "group": "build",
+            "options": {
+                "cwd": "${workspaceFolder}/build"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "detail": "Build highest expected value greedy application"
         },
         {
             "label": "build-test",

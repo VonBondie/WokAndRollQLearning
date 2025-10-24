@@ -40,6 +40,8 @@ set(MAIN_SOURCES
     src/RecipeLoader.cpp
     src/QTable.h
     src/QTable.cpp
+    src/CSVWriter.h
+    src/CSVWriter.cpp
 )
 
 set(TEST_SOURCES
@@ -55,6 +57,9 @@ set(TEST_SOURCES
 
 # メインアプリケーション
 add_executable(WokAndRollQLearning src/main.cpp ${MAIN_SOURCES})
+
+# 最遍期待値貪欲法用実行ファイル
+add_executable(highest_expected_value_greedy src/highest_expected_value_greedy.cpp ${MAIN_SOURCES})
 
 # テスト用ライブラリ
 add_library(test_lib ${MAIN_SOURCES})
@@ -78,6 +83,4 @@ set_target_properties(WokAndRollQLearning PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${
 set_target_properties(test_all PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 
 set_target_properties(create_value_table_from_recipe PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tools)
-# set_target_properties(debug_qtable PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/build/tools)
-# set_target_properties(analyze_action_table PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/build/tools)
 

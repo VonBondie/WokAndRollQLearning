@@ -4,10 +4,12 @@
 #include "RecipeLoader.h"
 #include "State.h"
 #include "ValueTable.h"
+#include "CSVWriter.h"
 #include "common.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <memory>
 
 #include <iomanip>
 #include <iostream>
@@ -33,92 +35,51 @@ private:
   std::random_device rd;
   std::mt19937 gen;
   std::uniform_real_distribution<double> dis;
+  
+  // CSV出力用
+  std::unique_ptr<CSVWriter> csv_writer;
 
 public:
-  // レシピファイルから初期化するコンストラクタ
   QLearningAgent(unsigned _n, unsigned _k_max, double _epsilon = 0.1,
-                 double _alpha = 0.1, double _gamma = 0.9)
+                 double _alpha = 0.1, double _gamma = 0.9, const bool mode = false,
+                 const std::string &filename = "data/test_recipes_6dice.txt")
       : n(_n), k_max(_k_max), q_table(_n, _k_max), action_table(_n),
         value_table(_n), epsilon(_epsilon), alpha(_alpha), gamma(_gamma),
-        gen(rd()), dis(0.0, 1.0) {
+        gen(rd()), dis(0.0, 1.0), csv_writer(nullptr) {
 
-    // ActionTableとValueTableを初期化
     action_table.initialize();
 
-    // レシピファイルからValueTableを作成
-    RecipeLoader loader;
-    if (loader.loadFromFile("data/test_recipes_6dice.txt")) {
-      value_table.createTable(loader.getRecipes());
-      std::cout << "ValueTableをレシピファイルから作成しました" << std::endl;
-    } else {
-      std::cout << "レシピファイルの読み込みに失敗しました" << std::endl;
-    }
-  }
-
-  // VTableファイルから初期化するコンストラクタ
-  QLearningAgent(unsigned _n, unsigned _k_max,
-                 const std::string &vtable_filename, double _epsilon = 0.1,
-                 double _alpha = 0.1, double _gamma = 0.9)
-      : n(_n), k_max(_k_max), q_table(_n, _k_max), action_table(_n),
-        value_table(_n), epsilon(_epsilon), alpha(_alpha), gamma(_gamma),
-        gen(rd()), dis(0.0, 1.0) {
-
-    // ActionTableとValueTableを初期化
-    action_table.initialize();
-
-    // VTableファイルからValueTableを作成
-    if (value_table.loadTable(vtable_filename)) {
-      std::cout << "ValueTableをファイルから読み込みました: " << vtable_filename
-                << std::endl;
-    } else {
-      std::cout << "VTableファイルの読み込みに失敗しました: " << vtable_filename
-                << std::endl;
-    }
-  }
-
-  // レシピファイルを指定して初期化するコンストラクタ
-  QLearningAgent(unsigned _n, unsigned _k_max,
-                 const std::string &recipe_filename, bool use_recipe_file,
-                 double _epsilon = 0.1, double _alpha = 0.1,
-                 double _gamma = 0.9)
-      : n(_n), k_max(_k_max), q_table(_n, _k_max), action_table(_n),
-        value_table(_n), epsilon(_epsilon), alpha(_alpha), gamma(_gamma),
-        gen(rd()), dis(0.0, 1.0) {
-
-    // ActionTableとValueTableを初期化
-    action_table.initialize();
-
-    if (use_recipe_file) {
-      // レシピファイルからValueTableを作成
-      RecipeLoader loader;
-      if (loader.loadFromFile(recipe_filename)) {
-        value_table.createTable(loader.getRecipes());
-        std::cout << "ValueTableをレシピファイルから作成しました: "
-                  << recipe_filename << std::endl;
+    // mode = true: load from value table file
+    if (mode) {
+      if (value_table.loadTable(filename)) {
+        std::cout << "ValueTableをファイルから読み込みました: " << filename
+                  << std::endl;
       } else {
-        std::cout << "レシピファイルの読み込みに失敗しました: "
-                  << recipe_filename << std::endl;
+        std::cout << "VTableファイルの読み込みに失敗しました: " << filename 
+                  << std::endl;
+        exit(1);
       }
-    } else {
-      // VTableファイルからValueTableを作成
-      if (value_table.loadTable(recipe_filename)) {
-        std::cout << "ValueTableをファイルから読み込みました: "
-                  << recipe_filename << std::endl;
+    } else { // mode = false: load from recipe file
+      RecipeLoader loader;
+      if (loader.loadFromFile(filename)) {
+        value_table.createTable(loader.getRecipes());
+        std::cout << "ValueTableをレシピファイルから作成しました" << std::endl;
       } else {
-        std::cout << "VTableファイルの読み込みに失敗しました: "
-                  << recipe_filename << std::endl;
+        std::cout << "レシピファイルの読み込みに失敗しました" << std::endl;
       }
     }
   }
 
   // ε-greedy行動選択
-  Action selectAction(const State &state, unsigned k) {
-    if (dis(gen) < epsilon) {
-      // ランダム行動選択
-      return selectRandomAction(state, k);
-    } else {
-      // 貪欲行動選択
+  Action selectAction(bool forced_greedy, const State &state, unsigned k) {
+    if (forced_greedy) {
       return selectGreedyAction(state, k);
+    } else {
+      if (dis(gen) < epsilon) {
+        return selectRandomAction(state, k);
+      } else {
+        return selectGreedyAction(state, k);
+      }
     }
   }
 
@@ -143,7 +104,7 @@ public:
 
   // 報酬計算
   double calculateReward(const State &current_state, const State &next_state) {
-    return value_table.getValue(next_state.getID()) -
+    return static_cast<double>(value_table.getValue(next_state.getID())) -
            value_table.getValue(current_state.getID());
   }
 
@@ -152,9 +113,8 @@ public:
                double reward, const State &next_state) {
     double current_q = q_table.v(k, current_state.getID(), action.getID());
 
-    double max_next_q = 0.0;
     auto max_q = q_table.getMaxQ(k + 1, next_state.getID());
-    max_next_q = max_q.second;
+    double max_next_q = max_q.second;
 
     double new_q =
         current_q + alpha * (reward + gamma * max_next_q - current_q);
@@ -162,27 +122,40 @@ public:
   }
 
   // エピソード実行
-  double runEpisode() {
+  double runEpisode(bool evaluation_mode = false) {
     // ランダムな初期状態を選択
     std::uniform_int_distribution<unsigned> state_dis(0, H(6, n) - 1);
     State current_state(n, state_dis(gen));
 
     for (unsigned k = 0; k < k_max; k++) {
       // 行動選択
-      Action action = selectAction(current_state, k);
+      Action action = selectAction(evaluation_mode, current_state, k);
       State next_state = current_state.getNextState(action);
 
       // 報酬計算
       double reward = calculateReward(current_state, next_state);
 
       // Q値更新
-      updateQ(k, current_state, action, reward, next_state);
+      if(!evaluation_mode) {
+        updateQ(k, current_state, action, reward, next_state);
+      }
 
       // 状態更新
       current_state = next_state;
     }
 
     return value_table.getValue(current_state.getID());
+  }
+
+  // CSV出力を有効化
+  void enableCSVOutput(const std::string& filename) {
+    csv_writer = std::make_unique<CSVWriter>(filename);
+    if (csv_writer->isOpen()) {
+      std::cout << "CSV出力を有効化しました: " << filename << std::endl;
+    } else {
+      std::cout << "CSVファイルの作成に失敗しました: " << filename << std::endl;
+      csv_writer.reset();
+    }
   }
 
   // 学習実行
@@ -242,10 +215,25 @@ public:
         std::cout << "  評価時間: " << eval_duration.count() << "ms"
                   << std::endl;
 
+        // CSVにメトリクスを書き込み
+        if (csv_writer) {
+          csv_writer->writeEvaluationMetrics(
+              episode + 1,                    // エピソード数
+              metrics.avg_reward,             // 評価平均報酬
+              metrics.max_reward,             // 評価最大報酬
+              metrics.min_reward,             // 評価最小報酬
+              metrics.std_deviation,          // 評価標準偏差
+              metrics.learned_q_values,       // 学習済みQ値数
+              epsilon,                        // 探索率
+              total_reward / (episode + 1),   // 学習平均報酬
+              eval_duration.count()           // 評価時間(ms)
+          );
+        }
+
         // 進捗保存
         if (save_progress) {
           std::string filename =
-              "qtable_progress_" + std::to_string(episode + 1) + ".txt";
+              "output/qtable_progress_" + std::to_string(episode + 1) + ".txt";
           q_table.saveTable(filename);
           std::cout << "進捗を保存しました: " << filename << std::endl;
         }
@@ -271,7 +259,7 @@ public:
 
     double total_reward = 0.0;
     for (unsigned i = 0; i < num_episodes; ++i) {
-      total_reward += runEpisode();
+      total_reward += runEpisode(true);
     }
 
     epsilon = original_epsilon; // 元の値に戻す
@@ -357,13 +345,14 @@ public:
     std::cout << "\n=== Q学習統計情報 ===" << std::endl;
     std::cout << "状態数: " << H(6, n) << std::endl;
 
-    // 正しい総Q値数を計算
     unsigned total_q_values = 0;
-    for (unsigned k = 0; k <= k_max; ++k) {
+    for (unsigned k = 0; k < k_max; ++k) {
+      unsigned total_q_values_in_k = 0;
       for (unsigned s = 0; s < H(6, n); ++s) {
         auto actions = action_table.getActions(s);
-        total_q_values += actions.size();
+        total_q_values_in_k += actions.size();
       }
+      total_q_values += total_q_values_in_k;
     }
 
     std::cout << "Q値の総数: " << total_q_values << std::endl;
@@ -421,6 +410,9 @@ void printUsage(const char *program_name) {
   std::cout << "  -m <1-4>            初期化方法 (1:レシピ, 2:VTable, "
                "3:レシピ指定, 4:VTable指定)"
             << std::endl;
+  std::cout << "  -csv <ファイル>     評価メトリクスCSV出力ファイル (デフォルト: "
+               "evaluation_metrics.csv)"
+            << std::endl;
   std::cout << "  -h                  このヘルプを表示" << std::endl;
   std::cout << std::endl;
   std::cout << "例:" << std::endl;
@@ -435,12 +427,13 @@ int main(int argc, char *argv[]) {
   // デフォルトパラメータ設定
   unsigned n = 6;                // ダイス数
   unsigned k_max = 2;            // 最大振り直し回数
-  double epsilon = 0.1;          // 探索率
+  double epsilon = 0.8;          // 探索率
   double alpha = 0.1;            // 学習率
-  double gamma = 0.0;            // 割引率
+  double gamma = 0.3;            // 割引率
   unsigned num_episodes = 10000; // 学習エピソード数
   std::string recipe_file = "data/test_recipes_6dice.txt";
   std::string vtable_file = "data/value_table_6dice.txt";
+  std::string csv_file = "evaluation_metrics.csv";
   int init_method =
       1; // 初期化方法 (1:レシピ, 2:VTable, 3:レシピ指定, 4:VTable指定)
 
@@ -471,6 +464,8 @@ int main(int argc, char *argv[]) {
       init_method = 2; // VTableファイル指定
     } else if (arg == "-m" && i + 1 < argc) {
       init_method = std::stoi(argv[++i]);
+    } else if (arg == "-csv" && i + 1 < argc) {
+      csv_file = argv[++i];
     } else {
       std::cerr << "不明なオプション: " << arg << std::endl;
       printUsage(argv[0]);
@@ -487,6 +482,7 @@ int main(int argc, char *argv[]) {
   std::cout << "割引率 (γ): " << gamma << std::endl;
   std::cout << "学習エピソード数: " << num_episodes << std::endl;
   std::cout << "初期化方法: " << init_method << std::endl;
+  std::cout << "CSV出力ファイル: " << csv_file << std::endl;
 
   // 初期化方法の選択
   int choice = init_method; // コマンドライン引数で指定された方法を使用
@@ -508,31 +504,31 @@ int main(int argc, char *argv[]) {
   QLearningAgent *agent = nullptr;
 
   switch (choice) {
-  case 1: {
-    // デフォルトのレシピファイルから初期化
-    agent = new QLearningAgent(n, k_max, epsilon, alpha, gamma);
+  case 1: {  // Load from default recipe file.
+    agent = new QLearningAgent(n, k_max, epsilon, alpha, gamma, false, recipe_file);
     break;
   }
-  case 2: {
-    // VTableファイルから初期化
-    agent = new QLearningAgent(n, k_max, vtable_file, epsilon, alpha, gamma);
+  case 2: {  // Load from default vtable file.
+    agent = new QLearningAgent(n, k_max, epsilon, alpha, gamma, true, vtable_file);
     break;
   }
-  case 3: {
-    // レシピファイルを指定して初期化
-    agent =
-        new QLearningAgent(n, k_max, recipe_file, true, epsilon, alpha, gamma);
+  case 3: {  // Load from specified recipe file.
+    if (argc == 1) {
+      // 対話モードの場合はファイル名を入力
+      std::cout << "レシピファイル名を入力してください: ";
+      std::cin >> recipe_file;
+    }
+    agent = new QLearningAgent(n, k_max, epsilon, alpha, gamma, false, recipe_file);
     break;
   }
-  case 4: {
+  case 4: { // Load from specified vtable file.
     // VTableファイルを指定して初期化
     if (argc == 1) {
       // 対話モードの場合はファイル名を入力
       std::cout << "VTableファイル名を入力してください: ";
       std::cin >> vtable_file;
     }
-    agent =
-        new QLearningAgent(n, k_max, vtable_file, false, epsilon, alpha, gamma);
+    agent = new QLearningAgent(n, k_max, epsilon, alpha, gamma, false, vtable_file);
     break;
   }
   default: {
@@ -546,6 +542,9 @@ int main(int argc, char *argv[]) {
     std::cerr << "エージェントの初期化に失敗しました。" << std::endl;
     return 1;
   }
+
+  // CSV出力を有効化
+  agent->enableCSVOutput(csv_file);
 
   // 学習実行
   std::cout << "\n=== 学習開始 ===" << std::endl;
